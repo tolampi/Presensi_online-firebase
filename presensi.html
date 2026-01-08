@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presensi Firebase | User</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:rgba(17,24,39,.75);
+      --border:rgba(148,163,184,.18);
+      --text:#e5e7eb; --muted:#9ca3af;
+      --g1:#22c55e; --g2:#60a5fa; --g3:#a78bfa;
+      --danger:#ef4444; --shadow: 0 12px 40px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; color:var(--text); font-family:system-ui,Segoe UI,Arial;
+      background:
+        radial-gradient(1200px 600px at 15% 10%, rgba(96,165,250,.25), transparent 60%),
+        radial-gradient(900px 500px at 90% 20%, rgba(167,139,250,.22), transparent 55%),
+        radial-gradient(700px 450px at 50% 90%, rgba(34,197,94,.18), transparent 55%),
+        linear-gradient(180deg, #030712, var(--bg));
+      min-height:100vh;
+    }
+    .wrap{max-width:1000px; margin:28px auto; padding:0 16px;}
+    .nav{
+      display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+    .brand{display:flex; gap:12px; align-items:center;}
+    .logo{
+      width:42px; height:42px; border-radius:14px;
+      background: linear-gradient(135deg, rgba(34,197,94,.95), rgba(96,165,250,.85), rgba(167,139,250,.85));
+      box-shadow: var(--shadow);
+    }
+    h1{margin:0; font-size:20px}
+    .sub{color:var(--muted); font-size:13px; margin-top:2px}
+    .btn{
+      padding:10px 12px; border:0; border-radius:12px; cursor:pointer; font-weight:800;
+      background: linear-gradient(135deg, var(--g1), var(--g2));
+      color:#052e16;
+    }
+    .btn.danger{background:rgba(239,68,68,.95); color:#fff}
+    .btn.ghost{
+      background: rgba(2,6,23,.55); color:var(--text);
+      border:1px solid rgba(148,163,184,.25); font-weight:700;
+    }
+    .grid{display:grid; grid-template-columns: 1fr 420px; gap:14px;}
+    .card{
+      border:1px solid var(--border);
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border-radius:18px;
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+    label{display:block; font-size:12px; color:var(--muted); margin-top:10px}
+    select{
+      width:100%; padding:11px 12px; border-radius:12px;
+      border:1px solid rgba(148,163,184,.25);
+      background: rgba(2,6,23,.55); color:var(--text);
+      outline:none;
+    }
+    select:focus{border-color: rgba(96,165,250,.6)}
+    .muted{color:var(--muted); font-size:12px}
+    .msg{margin-top:10px; font-size:12px}
+    .msg.ok{color:#86efac} .msg.err{color:#fca5a5}
+    pre{
+      margin:0; padding:12px; border-radius:14px;
+      background: rgba(2,6,23,.55);
+      border:1px solid rgba(148,163,184,.18);
+      overflow:auto; color:#d1d5db; font-size:12px;
+    }
+    .bigBtn{width:100%; margin-top:12px; padding:12px; border-radius:14px;}
+    .pill{display:inline-block; padding:6px 10px; border-radius:999px; border:1px solid rgba(148,163,184,.22); background:rgba(2,6,23,.45); font-size:12px; color:var(--muted);}
+    @media(max-width:980px){.grid{grid-template-columns:1fr;}}
+    a{color:#93c5fd}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="nav">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Presensi User</h1>
+          <div class="sub">Pilih sesi & klik “Hadir”</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <span id="who" class="pill">memuat…</span>
+        <button id="btnToAdmin" class="btn ghost" type="button">Buka Admin</button>
+        <button id="btnLogout" class="btn danger" type="button">Logout</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT: ACTION -->
+      <div class="card">
+        <h2 style="margin:0 0 6px;">Pilih Sesi Presensi</h2>
+        <div class="muted">Data sesi diambil dari <code>/sessions</code></div>
+
+        <label>Sesi</label>
+        <select id="sessionSelect"></select>
+
+        <button id="btnHadir" class="btn bigBtn" type="button">✅ Hadir Sekarang</button>
+        <div id="msg" class="msg muted"></div>
+
+        <hr style="border:0; border-top:1px solid rgba(148,163,184,.12); margin:14px 0">
+        <div class="muted">
+          Setelah klik hadir, admin akan melihat data masuk <b>realtime</b> di <code>admin.html</code>.
+        </div>
+      </div>
+
+      <!-- RIGHT: PROFILE -->
+      <div class="card">
+        <h2 style="margin:0 0 6px;">Profil Login</h2>
+        <div class="muted">Diambil dari Auth + <code>/users/{uid}</code></div>
+        <pre id="profileBox">(memuat…)</pre>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getDatabase, ref, onValue, set, get, child } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+    apiKey: "AIzaSyDOjcA5HirZmcAzmQI6IMAhEDZBzTFBJMQ",
+    authDomain: "sistempresensionline.firebaseapp.com",
+    databaseURL: "https://sistempresensionline-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "sistempresensionline",
+    storageBucket: "sistempresensionline.firebasestorage.app",
+    messagingSenderId: "366432709062",
+    appId: "1:366432709062:web:881a9c7bccb5494543aac7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const $ = (id) => document.getElementById(id);
+    const who = $("who");
+    const sessionSelect = $("sessionSelect");
+    const msg = $("msg");
+    const profileBox = $("profileBox");
+
+    let currentUser = null;
+    let currentProfile = null;
+
+    const setMsg = (text, ok=true) => {
+      msg.textContent = text;
+      msg.className = "msg " + (ok ? "ok" : "err");
+    };
+
+    $("btnToAdmin").addEventListener("click", () => window.open("./admin.html", "_blank"));
+
+    $("btnLogout").addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "./index.html";
+    });
+
+    // Load sesi realtime
+    onValue(ref(db, "sessions"), (snap) => {
+      const data = snap.val() || {};
+      const entries = Object.entries(data).map(([id, v]) => ({ id, ...v }))
+        .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+
+      sessionSelect.innerHTML = "";
+      const opt0 = document.createElement("option");
+      opt0.value = "";
+      opt0.textContent = "-- Pilih Sesi --";
+      sessionSelect.appendChild(opt0);
+
+      for(const s of entries){
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.title} | ${s.date} ${s.startAt}-${s.endAt}`;
+        sessionSelect.appendChild(opt);
+      }
+    });
+
+    // Auth guard + ambil profile
+    onAuthStateChanged(auth, async (user) => {
+      if(!user){
+        window.location.href = "./index.html";
+        return;
+      }
+      currentUser = user;
+
+      const snap = await get(child(ref(db), `users/${user.uid}`));
+      currentProfile = snap.exists() ? snap.val() : null;
+
+      who.textContent = `${currentProfile?.role || "user"} • ${user.email}`;
+
+      profileBox.textContent = JSON.stringify({
+        auth: { uid: user.uid, email: user.email },
+        profile: currentProfile
+      }, null, 2);
+
+      // Jika user ternyata admin, arahkan ke admin (biar konsisten alur)
+      if(currentProfile?.role === "admin"){
+        setTimeout(()=> window.location.href = "./admin.html", 400);
+      }
+    });
+
+    // Hadir
+    $("btnHadir").addEventListener("click", async () => {
+      const sessionId = sessionSelect.value;
+      if(!sessionId){
+        setMsg("Pilih sesi terlebih dahulu.", false);
+        return;
+      }
+      if(!currentUser){
+        setMsg("Kamu belum login.", false);
+        return;
+      }
+
+      try{
+        const payload = {
+          uid: currentUser.uid,
+          name: currentProfile?.name || "Tanpa Nama",
+          email: currentUser.email || "",
+          checkInAt: Date.now()
+        };
+
+        await set(ref(db, `attendance/${sessionId}/${currentUser.uid}`), payload);
+        setMsg("Presensi berhasil! Cek admin.html (realtime).", true);
+      }catch(e){
+        setMsg("Gagal presensi: " + e.message, false);
+      }
+    });
+  </script>
+</body>
+</html>

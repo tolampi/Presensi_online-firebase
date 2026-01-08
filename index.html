@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presensi Firebase | Login</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:rgba(17,24,39,.75);
+      --border:rgba(148,163,184,.18);
+      --text:#e5e7eb; --muted:#9ca3af;
+      --g1:#22c55e; --g2:#60a5fa; --g3:#a78bfa;
+      --danger:#ef4444; --shadow: 0 12px 40px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; color:var(--text); font-family:system-ui,Segoe UI,Arial;
+      background:
+        radial-gradient(1200px 600px at 15% 10%, rgba(96,165,250,.25), transparent 60%),
+        radial-gradient(900px 500px at 90% 20%, rgba(167,139,250,.22), transparent 55%),
+        radial-gradient(700px 450px at 50% 90%, rgba(34,197,94,.18), transparent 55%),
+        linear-gradient(180deg, #030712, var(--bg));
+      min-height:100vh;
+    }
+    .wrap{max-width:1100px; margin:34px auto; padding:0 16px;}
+    .top{
+      display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;
+      margin-bottom:16px;
+    }
+    .brand{
+      display:flex; gap:12px; align-items:center;
+    }
+    .logo{
+      width:46px; height:46px; border-radius:14px;
+      background: linear-gradient(135deg, rgba(34,197,94,.95), rgba(96,165,250,.85), rgba(167,139,250,.85));
+      box-shadow: var(--shadow);
+    }
+    h1{margin:0; font-size:22px; letter-spacing:.2px}
+    .sub{color:var(--muted); font-size:13px; margin-top:2px}
+    .pill{
+      padding:8px 12px; border:1px solid var(--border); border-radius:999px;
+      background: rgba(2,6,23,.5);
+      font-size:12px; color:var(--muted);
+    }
+    .grid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+    .card{
+      border:1px solid var(--border);
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border-radius:18px;
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+    .card h2{margin:0 0 6px; font-size:18px}
+    .hint{color:var(--muted); font-size:12px; margin-bottom:10px}
+    label{display:block; font-size:12px; color:var(--muted); margin-top:10px}
+    input, select{
+      width:100%; padding:11px 12px; border-radius:12px;
+      border:1px solid rgba(148,163,184,.25);
+      background: rgba(2,6,23,.55); color:var(--text);
+      outline:none;
+    }
+    input:focus, select:focus{border-color: rgba(96,165,250,.6)}
+    .btn{
+      width:100%; margin-top:12px; padding:11px 12px; border:0; border-radius:12px;
+      background: linear-gradient(135deg, var(--g1), var(--g2));
+      color:#052e16; font-weight:800; cursor:pointer;
+      box-shadow: 0 10px 24px rgba(34,197,94,.12);
+    }
+    .btn:hover{filter:brightness(.98)}
+    .btn.secondary{
+      background: rgba(2,6,23,.55); color:var(--text); border:1px solid rgba(148,163,184,.25);
+      box-shadow:none; font-weight:700;
+    }
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+    .msg{margin-top:10px; font-size:12px; color:var(--muted)}
+    .msg.ok{color:#86efac}
+    .msg.err{color:#fca5a5}
+    .full{grid-column:1/-1}
+    pre{
+      margin:0; padding:12px; border-radius:14px;
+      background: rgba(2,6,23,.55);
+      border:1px solid rgba(148,163,184,.18);
+      overflow:auto; color:#d1d5db; font-size:12px;
+    }
+    .footerNote{color:var(--muted); font-size:12px; margin-top:10px}
+    @media(max-width:900px){.grid{grid-template-columns:1fr;}}
+    a{color:#93c5fd}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Sistem Presensi Online</h1>
+          <div class="sub">Firebase Authentication + Realtime Database (Web Sederhana)</div>
+        </div>
+      </div>
+      <div id="status" class="pill">Status: menyiapkan Firebase…</div>
+    </div>
+
+    <div class="grid">
+      <!-- REGISTER -->
+      <div class="card">
+        <h2>Register</h2>
+        <div class="hint">Buat akun baru. Setelah berhasil, profil disimpan ke <code>/users/{uid}</code>.</div>
+
+        <label>Nama Lengkap</label>
+        <input id="regName" placeholder="Contoh: Charine Mercylia Tolampi" />
+
+        <label>Email</label>
+        <input id="regEmail" type="email" placeholder="nama@email.com" />
+
+        <label>Password</label>
+        <input id="regPass" type="password" placeholder="Minimal 6 karakter" />
+
+        <label>Role</label>
+        <select id="regRole">
+          <option value="user">user</option>
+          <option value="admin">admin</option>
+        </select>
+
+        <button id="btnRegister" class="btn">Daftar</button>
+        <div id="regMsg" class="msg"></div>
+
+        <div class="footerNote">
+          Catatan: Untuk tugas boleh pilih role admin di sini. Kalau mau lebih aman, admin bisa ditetapkan manual di database.
+        </div>
+      </div>
+
+      <!-- LOGIN -->
+      <div class="card">
+        <h2>Login</h2>
+        <div class="hint">Login menggunakan akun yang sudah terdaftar.</div>
+
+        <label>Email</label>
+        <input id="logEmail" type="email" placeholder="nama@email.com" />
+
+        <label>Password</label>
+        <input id="logPass" type="password" placeholder="Password" />
+
+        <button id="btnLogin" class="btn">Masuk</button>
+        <div id="logMsg" class="msg"></div>
+
+        <div class="row" style="margin-top:10px;">
+          <button id="btnLogout" class="btn secondary" type="button">Logout</button>
+          <span class="hint" style="margin:0;">(Logout untuk ganti akun dengan cepat)</span>
+        </div>
+
+        <div class="footerNote">
+          Setelah login berhasil, sistem akan cek role di <code>/users/{uid}/role</code> lalu redirect:
+          <ul style="margin:8px 0 0 18px; padding:0;">
+            <li><b>admin</b> → <code>admin.html</code></li>
+            <li><b>user</b> → <code>presensi.html</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- USER PREVIEW -->
+      <div class="card full">
+        <div class="row" style="justify-content:space-between;">
+          <h2 style="margin:0;">Status Akun (Auth + DB)</h2>
+          <span class="pill">Auto Redirect aktif</span>
+        </div>
+        <div class="hint">Jika login sukses, data profil akan tampil di bawah sebelum redirect (singkat).</div>
+        <pre id="userBox">(belum login)</pre>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import {
+      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getDatabase, ref, set, get, child } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    // ===========================
+    // GANTI firebaseConfig INI
+    // ===========================
+    const firebaseConfig = {
+    apiKey: "AIzaSyDOjcA5HirZmcAzmQI6IMAhEDZBzTFBJMQ",
+    authDomain: "sistempresensionline.firebaseapp.com",
+    databaseURL: "https://sistempresensionline-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "sistempresensionline",
+    storageBucket: "sistempresensionline.firebasestorage.app",
+    messagingSenderId: "366432709062",
+    appId: "1:366432709062:web:881a9c7bccb5494543aac7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const $ = (id) => document.getElementById(id);
+    const statusEl = $("status");
+    const userBox = $("userBox");
+
+    const setStatus = (t) => statusEl.textContent = "Status: " + t;
+    const showMsg = (el, text, ok=true) => {
+      el.textContent = text;
+      el.className = "msg " + (ok ? "ok" : "err");
+    };
+
+    setStatus("Firebase siap ✔");
+
+    // REGISTER
+    $("btnRegister").addEventListener("click", async () => {
+      const name = $("regName").value.trim();
+      const email = $("regEmail").value.trim();
+      const pass = $("regPass").value;
+      const role = $("regRole").value;
+
+      if(!name || !email || pass.length < 6){
+        showMsg($("regMsg"), "Isi nama, email, dan password minimal 6 karakter.", false);
+        return;
+      }
+
+      try{
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        const uid = cred.user.uid;
+
+        await set(ref(db, `users/${uid}`), {
+          name, email, role,
+          createdAt: Date.now()
+        });
+
+        showMsg($("regMsg"), "Register berhasil. Silakan login.", true);
+        $("regPass").value = "";
+      }catch(e){
+        showMsg($("regMsg"), "Gagal register: " + e.message, false);
+      }
+    });
+
+    // LOGIN
+    $("btnLogin").addEventListener("click", async () => {
+      const email = $("logEmail").value.trim();
+      const pass = $("logPass").value;
+
+      if(!email || !pass){
+        showMsg($("logMsg"), "Isi email dan password.", false);
+        return;
+      }
+
+      try{
+        await signInWithEmailAndPassword(auth, email, pass);
+        showMsg($("logMsg"), "Login berhasil. Mengarahkan…", true);
+      }catch(e){
+        showMsg($("logMsg"), "Gagal login: " + e.message, false);
+      }
+    });
+
+    // LOGOUT
+    $("btnLogout").addEventListener("click", async () => {
+      try{
+        await signOut(auth);
+        showMsg($("logMsg"), "Logout berhasil.", true);
+        userBox.textContent = "(belum login)";
+      }catch(e){
+        showMsg($("logMsg"), "Gagal logout: " + e.message, false);
+      }
+    });
+
+    // AUTO REDIRECT BASED ON ROLE
+    onAuthStateChanged(auth, async (user) => {
+      if(!user){
+        userBox.textContent = "(belum login)";
+        return;
+      }
+
+      const snap = await get(child(ref(db), `users/${user.uid}`));
+      const profile = snap.exists() ? snap.val() : null;
+
+      userBox.textContent = JSON.stringify({
+        auth: { uid: user.uid, email: user.email },
+        profile
+      }, null, 2);
+
+      // jika profile belum ada (misal user dibuat via console), jangan redirect dulu
+      if(!profile || !profile.role){
+        showMsg($("logMsg"), "Profil user belum ada di /users. Buat akun via Register web.", false);
+        return;
+      }
+
+      // redirect
+      const role = profile.role;
+      setTimeout(() => {
+        if(role === "admin") window.location.href = "./admin.html";
+        else window.location.href = "./presensi.html";
+      }, 600);
+    });
+  </script>
+</body>
+</html>

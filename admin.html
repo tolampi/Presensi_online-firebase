@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presensi Firebase | Admin</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:rgba(17,24,39,.75);
+      --border:rgba(148,163,184,.18);
+      --text:#e5e7eb; --muted:#9ca3af;
+      --g1:#22c55e; --g2:#60a5fa; --g3:#a78bfa;
+      --danger:#ef4444; --shadow: 0 12px 40px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; color:var(--text); font-family:system-ui,Segoe UI,Arial;
+      background:
+        radial-gradient(1200px 600px at 15% 10%, rgba(96,165,250,.25), transparent 60%),
+        radial-gradient(900px 500px at 90% 20%, rgba(167,139,250,.22), transparent 55%),
+        radial-gradient(700px 450px at 50% 90%, rgba(34,197,94,.18), transparent 55%),
+        linear-gradient(180deg, #030712, var(--bg));
+      min-height:100vh;
+    }
+    .wrap{max-width:1150px; margin:28px auto; padding:0 16px;}
+    .nav{
+      display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+    .brand{display:flex; gap:12px; align-items:center;}
+    .logo{
+      width:42px; height:42px; border-radius:14px;
+      background: linear-gradient(135deg, rgba(34,197,94,.95), rgba(96,165,250,.85), rgba(167,139,250,.85));
+      box-shadow: var(--shadow);
+    }
+    h1{margin:0; font-size:20px}
+    .sub{color:var(--muted); font-size:13px; margin-top:2px}
+    .btn{
+      padding:10px 12px; border:0; border-radius:12px; cursor:pointer; font-weight:800;
+      background: linear-gradient(135deg, var(--g1), var(--g2));
+      color:#052e16;
+    }
+    .btn.danger{background:rgba(239,68,68,.95); color:#fff}
+    .btn.ghost{
+      background: rgba(2,6,23,.55); color:var(--text);
+      border:1px solid rgba(148,163,184,.25); font-weight:700;
+    }
+    .grid{display:grid; grid-template-columns: 420px 1fr; gap:14px;}
+    .card{
+      border:1px solid var(--border);
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border-radius:18px;
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+    label{display:block; font-size:12px; color:var(--muted); margin-top:10px}
+    input, select{
+      width:100%; padding:11px 12px; border-radius:12px;
+      border:1px solid rgba(148,163,184,.25);
+      background: rgba(2,6,23,.55); color:var(--text);
+      outline:none;
+    }
+    input:focus, select:focus{border-color: rgba(96,165,250,.6)}
+    .muted{color:var(--muted); font-size:12px}
+    .msg{margin-top:10px; font-size:12px}
+    .msg.ok{color:#86efac} .msg.err{color:#fca5a5}
+    table{width:100%; border-collapse:collapse; margin-top:10px;}
+    th,td{border-bottom:1px solid rgba(148,163,184,.15); padding:10px; text-align:left; font-size:14px;}
+    .pill{display:inline-block; padding:6px 10px; border-radius:999px; border:1px solid rgba(148,163,184,.22); background:rgba(2,6,23,.45); font-size:12px; color:var(--muted);}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+    @media(max-width:980px){.grid{grid-template-columns:1fr;}}
+    a{color:#93c5fd}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="nav">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Dashboard Admin</h1>
+          <div class="sub">Buat sesi presensi & pantau hadir realtime</div>
+        </div>
+      </div>
+      <div class="row">
+        <span id="who" class="pill">memuat…</span>
+        <button id="btnToUser" class="btn ghost" type="button">Buka Presensi User</button>
+        <button id="btnLogout" class="btn danger" type="button">Logout</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT: CREATE SESSION -->
+      <div class="card">
+        <h2 style="margin:0 0 6px;">Buat Sesi</h2>
+        <div class="muted">Data disimpan ke <code>/sessions</code></div>
+
+        <label>Judul Sesi</label>
+        <input id="title" placeholder="Contoh: Presensi Praktikum 1" />
+
+        <label>Tanggal (YYYY-MM-DD)</label>
+        <input id="date" placeholder="2026-01-08" />
+
+        <div class="row">
+          <div style="flex:1">
+            <label>Jam Mulai</label>
+            <input id="startAt" placeholder="08:00" />
+          </div>
+          <div style="flex:1">
+            <label>Jam Selesai</label>
+            <input id="endAt" placeholder="10:00" />
+          </div>
+        </div>
+
+        <button id="btnCreate" class="btn" type="button" style="width:100%; margin-top:12px;">Buat Sesi</button>
+        <div id="msg" class="msg muted"></div>
+
+        <hr style="border:0; border-top:1px solid rgba(148,163,184,.12); margin:14px 0">
+        <div class="muted">
+          Tips demo realtime: buka <b>admin.html</b> dan <b>presensi.html</b> di 2 tab.
+        </div>
+      </div>
+
+      <!-- RIGHT: SESSIONS + ATTENDANCE -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h2 style="margin:0 0 6px;">Monitoring Presensi</h2>
+            <div class="muted">Pilih sesi → daftar hadir realtime dari <code>/attendance/{sessionId}</code></div>
+          </div>
+          <span id="live" class="pill">Listener: OFF</span>
+        </div>
+
+        <label>Pilih Sesi</label>
+        <select id="sessionSelect"></select>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Email</th>
+              <th>Waktu Hadir</th>
+            </tr>
+          </thead>
+          <tbody id="attBody">
+            <tr><td colspan="3" class="muted">Pilih sesi terlebih dahulu…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getDatabase, ref, push, set, onValue, get, child } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+    apiKey: "AIzaSyDOjcA5HirZmcAzmQI6IMAhEDZBzTFBJMQ",
+    authDomain: "sistempresensionline.firebaseapp.com",
+    databaseURL: "https://sistempresensionline-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "sistempresensionline",
+    storageBucket: "sistempresensionline.firebasestorage.app",
+    messagingSenderId: "366432709062",
+    appId: "1:366432709062:web:881a9c7bccb5494543aac7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const $ = (id) => document.getElementById(id);
+    const who = $("who");
+    const msg = $("msg");
+    const sessionSelect = $("sessionSelect");
+    const attBody = $("attBody");
+    const live = $("live");
+
+    let currentUser = null;
+    let currentProfile = null;
+    let currentSessionId = null;
+
+    const setMsg = (text, ok=true) => {
+      msg.textContent = text;
+      msg.className = "msg " + (ok ? "ok" : "err");
+    };
+
+    function requireAdmin(){
+      if(!currentProfile || currentProfile.role !== "admin"){
+        alert("Akses ditolak: halaman ini hanya untuk admin.");
+        window.location.href = "./index.html";
+        return false;
+      }
+      return true;
+    }
+
+    $("btnToUser").addEventListener("click", () => window.open("./presensi.html", "_blank"));
+
+    $("btnLogout").addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "./index.html";
+    });
+
+    // Auth guard + ambil profile
+    onAuthStateChanged(auth, async (user) => {
+      if(!user){
+        window.location.href = "./index.html";
+        return;
+      }
+      currentUser = user;
+
+      const snap = await get(child(ref(db), `users/${user.uid}`));
+      currentProfile = snap.exists() ? snap.val() : null;
+
+      who.textContent = `${currentProfile?.role || "unknown"} • ${user.email}`;
+
+      if(!requireAdmin()) return;
+    });
+
+    // Buat sesi
+    $("btnCreate").addEventListener("click", async () => {
+      if(!requireAdmin()) return;
+
+      const title = $("title").value.trim();
+      const date = $("date").value.trim();
+      const startAt = $("startAt").value.trim();
+      const endAt = $("endAt").value.trim();
+
+      if(!title || !date || !startAt || !endAt){
+        setMsg("Lengkapi judul, tanggal, jam mulai, dan jam selesai.", false);
+        return;
+      }
+
+      try{
+        const newRef = push(ref(db, "sessions"));
+        await set(newRef, {
+          title, date, startAt, endAt,
+          createdBy: currentUser.uid,
+          createdAt: Date.now()
+        });
+        setMsg("Sesi berhasil dibuat!", true);
+        $("title").value = "";
+      }catch(e){
+        setMsg("Gagal buat sesi: " + e.message, false);
+      }
+    });
+
+    // Load daftar sesi realtime
+    onValue(ref(db, "sessions"), (snap) => {
+      const data = snap.val() || {};
+      const entries = Object.entries(data).map(([id, v]) => ({ id, ...v }))
+        .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+
+      sessionSelect.innerHTML = "";
+      const opt0 = document.createElement("option");
+      opt0.value = "";
+      opt0.textContent = "-- Pilih Sesi --";
+      sessionSelect.appendChild(opt0);
+
+      for(const s of entries){
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.title} | ${s.date} ${s.startAt}-${s.endAt}`;
+        sessionSelect.appendChild(opt);
+      }
+    });
+
+    // Listen attendance for selected session
+    sessionSelect.addEventListener("change", () => {
+      const sessionId = sessionSelect.value;
+      currentSessionId = sessionId;
+
+      if(!sessionId){
+        live.textContent = "Listener: OFF";
+        attBody.innerHTML = `<tr><td colspan="3" class="muted">Pilih sesi terlebih dahulu…</td></tr>`;
+        return;
+      }
+
+      live.textContent = "Listener: ON (realtime)";
+
+      onValue(ref(db, `attendance/${sessionId}`), (snap) => {
+        const att = snap.val() || {};
+        const rows = Object.values(att);
+
+        if(rows.length === 0){
+          attBody.innerHTML = `<tr><td colspan="3" class="muted">Belum ada yang presensi.</td></tr>`;
+          return;
+        }
+
+        rows.sort((a,b)=> (a.checkInAt||0) - (b.checkInAt||0));
+
+        attBody.innerHTML = rows.map(r => `
+          <tr>
+            <td>${r.name || "-"}</td>
+            <td>${r.email || "-"}</td>
+            <td>${r.checkInAt ? new Date(r.checkInAt).toLocaleString("id-ID") : "-"}</td>
+          </tr>
+        `).join("");
+      });
+    });
+  </script>
+</body>
+</html>
